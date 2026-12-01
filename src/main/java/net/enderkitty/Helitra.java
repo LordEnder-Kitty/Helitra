@@ -1,14 +1,14 @@
 package net.enderkitty;
 
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,27 +22,27 @@ public class Helitra implements ClientModInitializer {
 	public static boolean HELICOPTER_ENABLED = true;
 	public static boolean SOUNDS_ENABLED = true;
     public static final File CONFIG = new File(FabricLoader.getInstance().getConfigDir().toFile(), MOD_ID + ".txt");
-    public static final SoundEvent ITEM_ELYTRA_HELICOPTER = Registry.register(Registries.SOUND_EVENT, Identifier.of(MOD_ID, "item.elytra.helicopter"), SoundEvent.of(Identifier.of(MOD_ID, "item.elytra.helicopter")));
+    public static final SoundEvent ITEM_ELYTRA_HELICOPTER = Registry.register(BuiltInRegistries.SOUND_EVENT, Identifier.fromNamespaceAndPath(MOD_ID, "item.elytra.helicopter"), SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(MOD_ID, "item.elytra.helicopter")));
     public static boolean MUTED = false;
     
 	@Override
 	public void onInitializeClient() {
         Helitra.loadConfig();
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(ClientCommandManager.literal("helicopter").executes(context -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(ClientCommands.literal("helicopter").executes(context -> {
             HELICOPTER_ENABLED = !HELICOPTER_ENABLED;
-            if (HELICOPTER_ENABLED) context.getSource().getPlayer().sendMessage(Text.translatable("text.helitra.helicopter.enabled"), false);
-            if (!HELICOPTER_ENABLED) context.getSource().getPlayer().sendMessage(Text.translatable("text.helitra.helicopter.disabled"), false);
+            if (HELICOPTER_ENABLED) context.getSource().getPlayer().sendSystemMessage(Component.translatable("text.helitra.helicopter.enabled"));
+            if (!HELICOPTER_ENABLED) context.getSource().getPlayer().sendSystemMessage(Component.translatable("text.helitra.helicopter.disabled"));
             Helitra.saveConfig(HELICOPTER_ENABLED, SOUNDS_ENABLED);
             return 1;
-        }).then(ClientCommandManager.literal("helicopter").executes(context -> {
+        }).then(ClientCommands.literal("helicopter").executes(context -> {
             SOUNDS_ENABLED = !SOUNDS_ENABLED;
-            if (SOUNDS_ENABLED) context.getSource().getPlayer().sendMessage(Text.translatable("text.helitra.sounds.enabled"), false);
-            if (!SOUNDS_ENABLED) context.getSource().getPlayer().sendMessage(Text.translatable("text.helitra.sounds.disabled"), false);
+            if (SOUNDS_ENABLED) context.getSource().getPlayer().sendSystemMessage(Component.translatable("text.helitra.sounds.enabled"));
+            if (!SOUNDS_ENABLED) context.getSource().getPlayer().sendSystemMessage(Component.translatable("text.helitra.sounds.disabled"));
             Helitra.saveConfig(HELICOPTER_ENABLED, SOUNDS_ENABLED);
             return 1;
-        }).then(ClientCommandManager.literal("helicopter").executes(context -> {
+        }).then(ClientCommands.literal("helicopter").executes(context -> {
             Helitra.loadConfig();
-            context.getSource().getPlayer().sendMessage(Text.translatable("text.helitra.refreshConfig"), false);
+            context.getSource().getPlayer().sendSystemMessage(Component.translatable("text.helitra.refreshConfig"));
             return 1;
         })))));
 	}

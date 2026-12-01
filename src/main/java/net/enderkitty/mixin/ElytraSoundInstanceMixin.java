@@ -4,23 +4,23 @@ import net.enderkitty.HelicopterSoundInstance;
 import net.enderkitty.Helitra;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.sound.ElytraSoundInstance;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.client.sound.SoundManager;
-import net.minecraft.client.sound.SoundSystem;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.ElytraOnPlayerSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.client.sounds.SoundEngine;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Environment(value = EnvType.CLIENT)
-@Mixin(ClientPlayerEntity.class)
+@Mixin(LocalPlayer.class)
 public class ElytraSoundInstanceMixin {
     
-    @Redirect(method = "onTrackedDataSet", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sound/SoundManager;play(Lnet/minecraft/client/sound/SoundInstance;)Lnet/minecraft/client/sound/SoundSystem$PlayResult;"))
-    private SoundSystem.PlayResult sound(SoundManager soundManager, SoundInstance sound) {
-        ClientPlayerEntity thisObject = (ClientPlayerEntity)(Object)this;
-        soundManager.play(Helitra.SOUNDS_ENABLED ? new HelicopterSoundInstance(thisObject) : new ElytraSoundInstance(thisObject));
+    @Redirect(method = "onSyncedDataUpdated", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/SoundManager;play(Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/sounds/SoundEngine$PlayResult;"))
+    private SoundEngine.PlayResult sound(SoundManager soundManager, SoundInstance instance) {
+        LocalPlayer thisObject = (LocalPlayer)(Object)this;
+        soundManager.play(Helitra.SOUNDS_ENABLED ? new HelicopterSoundInstance(thisObject) : new ElytraOnPlayerSoundInstance(thisObject));
         return null;
     }
 }

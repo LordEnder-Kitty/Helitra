@@ -3,45 +3,40 @@ package net.enderkitty.screen;
 import net.enderkitty.Helitra;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ButtonTextures;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.CyclingButtonWidget;
-import net.minecraft.client.gui.widget.TexturedButtonWidget;
-import net.minecraft.client.render.item.ItemRenderState;
-import net.minecraft.client.sound.AbstractSoundInstance;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.client.sound.TickableSoundInstance;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.screen.ScreenTexts;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.AbstractSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.resources.sounds.TickableSoundInstance;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 @Environment(value = EnvType.CLIENT)
 public class HelitraConfigScreen extends Screen {
-    public static final Text TITLE = Text.translatable("config.helitra.title");
-    private static final Identifier DOGGO_BACKGROUND = Identifier.of(Helitra.MOD_ID, "config/doggo_background");
-    private static final ButtonTextures MUTE_TEXTURES = new ButtonTextures(
-            Identifier.of(Helitra.MOD_ID, "widget/mute"),
-            Identifier.of(Helitra.MOD_ID, "widget/mute_disabled"),
-            Identifier.of(Helitra.MOD_ID, "widget/mute_highlighted")
+    public static final Component TITLE = Component.translatable("config.helitra.title");
+    private static final Identifier DOGGO_BACKGROUND = Identifier.fromNamespaceAndPath(Helitra.MOD_ID, "config/doggo_background");
+    private static final WidgetSprites MUTE_TEXTURES = new WidgetSprites(
+            Identifier.fromNamespaceAndPath(Helitra.MOD_ID, "widget/mute"),
+            Identifier.fromNamespaceAndPath(Helitra.MOD_ID, "widget/mute_disabled"),
+            Identifier.fromNamespaceAndPath(Helitra.MOD_ID, "widget/mute_highlighted")
     );
-    private static final ButtonTextures MUTED_TEXTURES = new ButtonTextures(
-            Identifier.of(Helitra.MOD_ID, "widget/muted"),
-            Identifier.of(Helitra.MOD_ID, "widget/muted_disabled"),
-            Identifier.of(Helitra.MOD_ID, "widget/muted_highlighted")
+    private static final WidgetSprites MUTED_TEXTURES = new WidgetSprites(
+            Identifier.fromNamespaceAndPath(Helitra.MOD_ID, "widget/muted"),
+            Identifier.fromNamespaceAndPath(Helitra.MOD_ID, "widget/muted_disabled"),
+            Identifier.fromNamespaceAndPath(Helitra.MOD_ID, "widget/muted_highlighted")
     );
     private final HelitraConfigSoundInstance SOUND_INSTANCE = new HelitraConfigSoundInstance(
-            Helitra.ITEM_ELYTRA_HELICOPTER.id(), SoundCategory.MASTER, 1, 1, SoundInstance.createRandom(),
-            SoundInstance.AttenuationType.NONE, 0.0, 0.0, 0.0, true);
+            Helitra.ITEM_ELYTRA_HELICOPTER.location(), SoundSource.MASTER, 1, 1, SoundInstance.createUnseededRandom(),
+            SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true);
     private final @Nullable Screen parent;
     private int rotationTick = 0;
     private boolean isSoundPlaying = false;
@@ -55,40 +50,40 @@ public class HelitraConfigScreen extends Screen {
     protected void init() {
         super.init();
         
-        CyclingButtonWidget<Boolean> helicopter = CyclingButtonWidget.onOffBuilder(Helitra.HELICOPTER_ENABLED)
-                .build(this.width / 2 - 60, this.height / 2 - 22, 120, 20, Text.translatable("config.helitra.option.helicopter"), (button, value) -> {
+        CycleButton<Boolean> helicopter = CycleButton.onOffBuilder(Helitra.HELICOPTER_ENABLED)
+                .create(this.width / 2 - 60, this.height / 2 - 22, 120, 20, Component.translatable("config.helitra.option.helicopter"), (_, value) -> {
                     Helitra.HELICOPTER_ENABLED = value;
                     Helitra.saveConfig(Helitra.HELICOPTER_ENABLED, Helitra.SOUNDS_ENABLED);
                 });
-        CyclingButtonWidget<Boolean> sounds = CyclingButtonWidget.onOffBuilder(Helitra.SOUNDS_ENABLED)
-                .build(this.width / 2 - 60, this.height / 2 + 2, 120, 20, Text.translatable("config.helitra.option.sounds"), (button, value) -> {
+        CycleButton<Boolean> sounds = CycleButton.onOffBuilder(Helitra.SOUNDS_ENABLED)
+                .create(this.width / 2 - 60, this.height / 2 + 2, 120, 20, Component.translatable("config.helitra.option.sounds"), (_, value) -> {
                     Helitra.SOUNDS_ENABLED = value;
                     Helitra.saveConfig(Helitra.HELICOPTER_ENABLED, Helitra.SOUNDS_ENABLED);
                 });
         
-        ButtonWidget done = ButtonWidget.builder(ScreenTexts.DONE, button -> this.close()).position(this.width / 2 + 4, this.height - 28).build();
-        ButtonWidget refreshConfig = ButtonWidget.builder(Text.translatable("config.helitra.footer.refreshConfig"), button -> {
+        Button done = Button.builder(CommonComponents.GUI_DONE, _ -> this.onClose()).pos(this.width / 2 + 4, this.height - 28).build();
+        Button refreshConfig = Button.builder(Component.translatable("config.helitra.footer.refreshConfig"), _ -> {
                     Helitra.loadConfig();
                     this.refresh();
                 })
-                .position(this.width / 2 - 154, this.height - 28).build();
-        ButtonWidget mute = new TexturedButtonWidget(10, 10, 20, 20, Helitra.MUTED ? MUTED_TEXTURES : MUTE_TEXTURES, button -> {
+                .pos(this.width / 2 - 154, this.height - 28).build();
+        Button mute = new ImageButton(10, 10, 20, 20, Helitra.MUTED ? MUTED_TEXTURES : MUTE_TEXTURES, _ -> {
             Helitra.MUTED = !Helitra.MUTED;
             this.refresh();
         });
-        mute.setTooltip(Tooltip.of(Text.translatable("config.helitra.mute.tooltip")));
+        mute.setTooltip(Tooltip.create(Component.translatable("config.helitra.mute.tooltip")));
         
-        this.addDrawableChild(helicopter);
-        this.addDrawableChild(sounds);
-        this.addDrawableChild(done);
-        this.addDrawableChild(refreshConfig);
-        this.addDrawableChild(mute);
+        this.addRenderableWidget(helicopter);
+        this.addRenderableWidget(sounds);
+        this.addRenderableWidget(done);
+        this.addRenderableWidget(refreshConfig);
+        this.addRenderableWidget(mute);
         
-        if (this.client != null && this.client.isInSingleplayer()) {
+        if (this.minecraft.isLocalServer()) {
             mute.active = false;
         } else {
-            if (this.client != null && !isSoundPlaying && !Helitra.MUTED) {
-                this.client.getSoundManager().play(SOUND_INSTANCE);
+            if (!isSoundPlaying && !Helitra.MUTED) {
+                this.minecraft.getSoundManager().play(SOUND_INSTANCE);
                 this.isSoundPlaying = true;
             }
         }
@@ -100,50 +95,52 @@ public class HelitraConfigScreen extends Screen {
     }
     
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
         
-        context.drawCenteredTextWithShadow(this.textRenderer, TITLE, this.width / 2, 10, 0xFFFFFFFF);
-        context.drawStrokedRectangle(this.width / 2 - 70, this.height / 2 - 32, 140, 64, 0xFFFFFFFF); //drawBorder
+        graphics.centeredText(this.font, TITLE, this.width / 2, 10, 0xFFFFFFFF);
+        graphics.outline(this.width / 2 - 70, this.height / 2 - 32, 140, 64, 0xFFFFFFFF);
         
-        this.drawSpinningElytra(context, this.width / 4, this.height / 2, (float) this.height / 99f, rotationTick);
-        this.drawSpinningElytra(context, (this.width / 4) * 3, this.height / 2, (float) this.height / 96f, rotationTick);
+        this.drawSpinningElytra(graphics, this.width / 4, this.height / 2, (float) this.height / 99f, rotationTick);
+        this.drawSpinningElytra(graphics, (this.width / 4) * 3, this.height / 2, (float) this.height / 96f, rotationTick);
     }
     
     @Override
-    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, DOGGO_BACKGROUND, 0, 0, this.width, this.height);
-        this.applyBlur(context);
-        this.renderDarkening(context);
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, DOGGO_BACKGROUND, 0, 0, this.width, this.height);
+        this.extractBlurredBackground(graphics);
+        this.extractMenuBackground(graphics);
     }
     
     @Override
-    public void close() {
+    public void onClose() {
         SOUND_INSTANCE.setDone();
         this.isSoundPlaying = false;
-        if (this.client != null) this.client.setScreen(this.parent);
+        this.minecraft.setScreen(this.parent);
     }
     
     private void refresh() {
         SOUND_INSTANCE.setDone();
         this.isSoundPlaying = false;
-        if (this.client != null) this.client.setScreen(new HelitraConfigScreen(this.parent));
+        this.minecraft.setScreen(new HelitraConfigScreen(this.parent));
     }
     
-    private void drawSpinningElytra(DrawContext context, int x, int y, float scale, float rotate) {
-        context.getMatrices().pushMatrix();
-        context.getMatrices().translate(x + 8f, y + 8f);
-        context.getMatrices().rotate(rotate);
-        context.getMatrices().scale(scale, scale);
-        context.drawItem(new ItemStack(Items.ELYTRA), -8, -8);
-        context.getMatrices().popMatrix();
+    private void drawSpinningElytra(GuiGraphicsExtractor graphics, int x, int y, float scale, float rotate) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x + 8f, y + 8f);
+        graphics.pose().rotate(rotate);
+        graphics.pose().scale(scale, scale);
+        try {
+            graphics.item(new ItemStack(Items.ELYTRA, 1), -8, -8);
+        } catch (NullPointerException e) {}
+        graphics.pose().popMatrix();
     }
     
     private static class HelitraConfigSoundInstance extends AbstractSoundInstance implements TickableSoundInstance {
         private boolean done;
         
-        public HelitraConfigSoundInstance(Identifier id, SoundCategory category, float volume, float pitch, Random random, 
-                                          SoundInstance.AttenuationType attenuationType, double x, double y, double z, boolean relative) {
+        public HelitraConfigSoundInstance(Identifier id, SoundSource category, float volume, float pitch, RandomSource random,
+                                          SoundInstance.Attenuation attenuationType, double x, double y, double z, boolean relative) {
             super(id, category, random);
             
             this.volume = volume;
@@ -151,20 +148,20 @@ public class HelitraConfigScreen extends Screen {
             this.x = x;
             this.y = y;
             this.z = z;
-            this.attenuationType = attenuationType;
+            this.attenuation = attenuationType;
             this.relative = relative;
             
-            this.repeat = true;
-            this.repeatDelay = 0;
+            this.looping = true;
+            this.delay = 0;
         }
         
         @Override
-        public boolean isDone() {
+        public boolean isStopped() {
             return this.done;
         }
         public final void setDone() {
             this.done = true;
-            this.repeat = false;
+            this.looping = false;
         }
         
         @Override

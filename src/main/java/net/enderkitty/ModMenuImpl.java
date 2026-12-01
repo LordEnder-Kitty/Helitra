@@ -3,10 +3,11 @@ package net.enderkitty;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import net.enderkitty.screen.HelitraConfigScreen;
+import org.jspecify.annotations.NonNull;
 
 public class ModMenuImpl implements ModMenuApi {
     @Override
-    public ConfigScreenFactory<?> getModConfigScreenFactory() {
+    public @NonNull ConfigScreenFactory<?> getModConfigScreenFactory() {
         return HelitraConfigScreen::new;
     }
 }
