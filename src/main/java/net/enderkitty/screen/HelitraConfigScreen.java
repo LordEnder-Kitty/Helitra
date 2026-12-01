@@ -116,13 +116,13 @@ public class HelitraConfigScreen extends Screen {
     public void onClose() {
         SOUND_INSTANCE.setDone();
         this.isSoundPlaying = false;
-        this.minecraft.setScreen(this.parent);
+        this.minecraft.gui.setScreen(this.parent);
     }
     
     private void refresh() {
         SOUND_INSTANCE.setDone();
         this.isSoundPlaying = false;
-        this.minecraft.setScreen(new HelitraConfigScreen(this.parent));
+        this.minecraft.gui.setScreen(new HelitraConfigScreen(this.parent));
     }
     
     private void drawSpinningElytra(GuiGraphicsExtractor graphics, int x, int y, float scale, float rotate) {
