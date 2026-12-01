@@ -3,6 +3,7 @@ package net.enderkitty.screen;
 import net.enderkitty.Helitra;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ButtonTextures;
 import net.minecraft.client.gui.screen.Screen;
@@ -10,9 +11,6 @@ import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.CyclingButtonWidget;
 import net.minecraft.client.gui.widget.TexturedButtonWidget;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.item.ItemRenderState;
 import net.minecraft.client.sound.AbstractSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
@@ -24,12 +22,8 @@ import net.minecraft.screen.ScreenTexts;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.crash.CrashException;
-import net.minecraft.util.crash.CrashReport;
-import net.minecraft.util.crash.CrashReportSection;
 import net.minecraft.util.math.random.Random;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Quaternionf;
 
 @Environment(value = EnvType.CLIENT)
 public class HelitraConfigScreen extends Screen {
@@ -110,16 +104,16 @@ public class HelitraConfigScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
         
         context.drawCenteredTextWithShadow(this.textRenderer, TITLE, this.width / 2, 10, 0xFFFFFFFF);
-        context.drawBorder(this.width / 2 - 70, this.height / 2 - 32, 140, 64, 0xFFFFFFFF);
+        context.drawStrokedRectangle(this.width / 2 - 70, this.height / 2 - 32, 140, 64, 0xFFFFFFFF); //drawBorder
         
-        this.drawItem(context, new ItemStack(Items.ELYTRA), this.width / 4, this.height / 2, (float) this.height / 6, rotationTick);
-        this.drawItem(context, new ItemStack(Items.ELYTRA), (this.width / 4) * 3, this.height / 2, (float) this.height / 6, rotationTick);
+        this.drawSpinningElytra(context, this.width / 4, this.height / 2, (float) this.height / 99f, rotationTick);
+        this.drawSpinningElytra(context, (this.width / 4) * 3, this.height / 2, (float) this.height / 96f, rotationTick);
     }
     
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.drawGuiTexture(RenderLayer::getGuiTextured, DOGGO_BACKGROUND, 0, 0, this.width, this.height);
-        this.applyBlur();
+        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, DOGGO_BACKGROUND, 0, 0, this.width, this.height);
+        this.applyBlur(context);
         this.renderDarkening(context);
     }
     
@@ -136,39 +130,13 @@ public class HelitraConfigScreen extends Screen {
         if (this.client != null) this.client.setScreen(new HelitraConfigScreen(this.parent));
     }
     
-    private void drawItem(DrawContext context, ItemStack stack, int x, int y, float scale, float rotate) {
-        ItemRenderState itemRenderState = new ItemRenderState();
-        
-        if (!stack.isEmpty() && this.client != null) {
-            this.client.getItemModelManager().update(itemRenderState, stack, ItemDisplayContext.GUI, null, null, 0);
-            context.getMatrices().push();
-            context.getMatrices().translate((float)(x + 8), (float)(y + 8), (float)(150));
-            context.getMatrices().multiply(new Quaternionf().rotateZ(rotate));
-            
-            try {
-                context.getMatrices().scale(scale, -scale, scale);
-                boolean bl = !itemRenderState.isSideLit();
-                if (bl) {
-                    context.draw();
-                    DiffuseLighting.disableGuiDepthLighting();
-                }
-                
-                itemRenderState.render(context.getMatrices(), this.client.getBufferBuilders().getEntityVertexConsumers(), 15728880, OverlayTexture.DEFAULT_UV);
-                context.draw();
-                if (bl) {
-                    DiffuseLighting.enableGuiDepthLighting();
-                }
-            } catch (Throwable var11) {
-                CrashReport crashReport = CrashReport.create(var11, "Rendering item");
-                CrashReportSection crashReportSection = crashReport.addElement("Item being rendered");
-                crashReportSection.add("Item Type", () -> String.valueOf(stack.getItem()));
-                crashReportSection.add("Item Components", () -> String.valueOf(stack.getComponents()));
-                crashReportSection.add("Item Foil", () -> String.valueOf(stack.hasGlint()));
-                throw new CrashException(crashReport);
-            }
-            
-            context.getMatrices().pop();
-        }
+    private void drawSpinningElytra(DrawContext context, int x, int y, float scale, float rotate) {
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(x + 8f, y + 8f);
+        context.getMatrices().rotate(rotate);
+        context.getMatrices().scale(scale, scale);
+        context.drawItem(new ItemStack(Items.ELYTRA), -8, -8);
+        context.getMatrices().popMatrix();
     }
     
     private static class HelitraConfigSoundInstance extends AbstractSoundInstance implements TickableSoundInstance {
@@ -199,6 +167,7 @@ public class HelitraConfigScreen extends Screen {
             this.repeat = false;
         }
         
-        @Override public void tick() {}
+        @Override
+        public void tick() {}
     }
 }
